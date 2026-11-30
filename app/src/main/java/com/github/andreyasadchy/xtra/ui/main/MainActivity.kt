@@ -1392,5 +1392,23 @@ class MainActivity : AppCompatActivity() {
                 putInt(C.SETTINGS_VERSION, 17)
             }
         }
+        // Fork-only migrations use their own counter so upstream SETTINGS_VERSION bumps still run after merging
+        val forkVersion = prefs.getInt(C.FORK_SETTINGS_VERSION, 0)
+        if (forkVersion < 1) {
+            // Twire-style stream requests: anonymous "embed" playback token, longer proxy timeout.
+            // Only replace values that still match the old defaults.
+            prefs.edit {
+                if (prefs.getString(C.TOKEN_PLAYER_TYPE, "site") == "site") {
+                    putString(C.TOKEN_PLAYER_TYPE, "embed")
+                }
+                if (prefs.getBoolean(C.TOKEN_INCLUDE_TOKEN_STREAM, true)) {
+                    putBoolean(C.TOKEN_INCLUDE_TOKEN_STREAM, false)
+                }
+                if (prefs.getString(C.PROXY_TIMEOUT, "3000") == "3000") {
+                    putString(C.PROXY_TIMEOUT, "5000")
+                }
+                putInt(C.FORK_SETTINGS_VERSION, 1)
+            }
+        }
     }
 }

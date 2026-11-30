@@ -800,8 +800,14 @@ class MediaPlayerService : BasePlaybackService() {
                                     if (host != null) {
                                         serviceListener?.toast(getString(R.string.proxy_error, host), Toast.LENGTH_LONG)
                                     }
+                                    val retryDelay = if (currentCustomProxy >= (customProxyList?.size ?: 0) && !prefs().getBoolean(C.PLAYER_CUSTOM_PROXY_FALLBACK, false)) {
+                                        // Like Twire: never fall back to a direct Twitch request, start over from the first proxy
+                                        currentCustomProxy = 0
+                                        serviceListener?.toast(R.string.all_proxies_failed, Toast.LENGTH_LONG)
+                                        5000
+                                    } else 1500
                                     lifecycleScope.launch {
-                                        delay(1500.milliseconds)
+                                        delay(retryDelay.milliseconds)
                                         restartPlayer()
                                     }
                                 }
@@ -884,17 +890,17 @@ class MediaPlayerService : BasePlaybackService() {
             xtraModule.playerRepository.loadStreamPlaylistUrl(
                 context = this,
                 networkLibrary = prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
-                gqlHeaders = TwitchApiHelper.getGQLHeaders(this, prefs().getBoolean(C.TOKEN_INCLUDE_TOKEN_STREAM, true)),
+                gqlHeaders = TwitchApiHelper.getGQLHeaders(this, prefs().getBoolean(C.TOKEN_INCLUDE_TOKEN_STREAM, false)),
                 channelLogin = channelLogin,
                 platform = prefs().getString(C.TOKEN_PLATFORM, "web"),
-                playerType = prefs().getString(C.TOKEN_PLAYER_TYPE, "site"),
+                playerType = prefs().getString(C.TOKEN_PLAYER_TYPE, "embed"),
                 supportedCodecs = prefs().getString(C.TOKEN_SUPPORTED_CODECS, "av1,h265,h264"),
                 proxyPlaybackAccessToken = streamProxy != null,
                 proxyHost = streamProxy?.host,
                 proxyPort = streamProxy?.port,
                 proxyUser = streamProxy?.username,
                 proxyPassword = streamProxy?.password,
-                proxyTimeout = prefs().getString(C.PROXY_TIMEOUT, "3000")?.toIntOrNull() ?: 3000,
+                proxyTimeout = prefs().getString(C.PROXY_TIMEOUT, "5000")?.toIntOrNull() ?: 5000,
                 enableIntegrity = prefs().getBoolean(C.ENABLE_INTEGRITY, false) && streamProxy == null
             )
         } catch (e: Exception) {

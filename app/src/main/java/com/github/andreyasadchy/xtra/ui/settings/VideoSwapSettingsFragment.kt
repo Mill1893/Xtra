@@ -126,7 +126,7 @@ class VideoSwapSettingsFragment : Fragment() {
             viewModel.getVideoSwapItems(
                 VideoSwap(
                     platform = requireContext().prefs().getString(C.TOKEN_PLATFORM, "web"),
-                    playerType = requireContext().prefs().getString(C.TOKEN_PLAYER_TYPE, "site"),
+                    playerType = requireContext().prefs().getString(C.TOKEN_PLAYER_TYPE, "embed"),
                     position = -1,
                 )
             )

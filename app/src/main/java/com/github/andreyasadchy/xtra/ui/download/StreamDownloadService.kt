@@ -202,9 +202,9 @@ class StreamDownloadService : LifecycleService() {
         val startWait = (prefs().getString(C.DOWNLOAD_STREAM_START_WAIT, "120")?.toLongOrNull())?.times(60000L)
         val endWait = (prefs().getString(C.DOWNLOAD_STREAM_END_WAIT, "15")?.toLongOrNull())?.times(60000L)
         val networkLibrary = prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP)
-        val gqlHeaders = TwitchApiHelper.getGQLHeaders(this@StreamDownloadService, prefs().getBoolean(C.TOKEN_INCLUDE_TOKEN_STREAM, true))
+        val gqlHeaders = TwitchApiHelper.getGQLHeaders(this@StreamDownloadService, prefs().getBoolean(C.TOKEN_INCLUDE_TOKEN_STREAM, false))
         val platform = prefs().getString(C.TOKEN_PLATFORM, "web")
-        val playerType = prefs().getString(C.TOKEN_PLAYER_TYPE, "site")
+        val playerType = prefs().getString(C.TOKEN_PLAYER_TYPE, "embed")
         val supportedCodecs = prefs().getString(C.TOKEN_SUPPORTED_CODECS, "av1,h265,h264")
         val useCustomProxy = prefs().getBoolean(C.PLAYER_USE_CUSTOM_PROXY, true)
         val customProxyList = if (useCustomProxy) {
@@ -314,7 +314,7 @@ class StreamDownloadService : LifecycleService() {
                 val qualities = if (proxyUrl != null) {
                     var result: List<VideoQuality>
                     while (true) {
-                        val proxyTimeout = prefs().getString(C.PROXY_TIMEOUT, "3000")?.toIntOrNull() ?: 3000
+                        val proxyTimeout = prefs().getString(C.PROXY_TIMEOUT, "5000")?.toIntOrNull() ?: 5000
                         val newPlaylist = loadPlaylist(proxyUrl!!, networkLibrary, false, null, null, null, null, proxyTimeout)
                         if (!newPlaylist.isNullOrBlank()) {
                             result = getQualities(newPlaylist).ifEmpty { getQualities(playlist) }
@@ -364,7 +364,7 @@ class StreamDownloadService : LifecycleService() {
                     var streamProxy = if (useStreamProxy) {
                         streamProxyList?.getOrNull(currentStreamProxy)
                     } else null
-                    val proxyTimeout = prefs().getString(C.PROXY_TIMEOUT, "3000")?.toIntOrNull() ?: 3000
+                    val proxyTimeout = prefs().getString(C.PROXY_TIMEOUT, "5000")?.toIntOrNull() ?: 5000
                     if (streamProxy != null) {
                         val proxyHost = streamProxy.host
                         val proxyPort = streamProxy.port

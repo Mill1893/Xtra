@@ -417,12 +417,29 @@ class ExoPlayerService : BasePlaybackService() {
                                         val host = customProxyList?.getOrNull(currentCustomProxy)?.url?.let {
                                             it.toUri().host ?: "https://$it".toUri().host
                                         }
-                                        currentCustomProxy += 1
-                                        if (host != null) {
-                                            serviceListener?.toast(getString(R.string.proxy_error, host), Toast.LENGTH_LONG)
+                                        // Only blame the proxy when the failed request was sent to the proxy.
+                                        // Media playlist / segment errors come from Twitch's CDN, so retry with the same proxy
+                                        // instead of moving down the list (and eventually falling back to an ad-serving direct request).
+                                        val failedHost = (error.cause as? HttpDataSource.HttpDataSourceException)?.dataSpec?.uri?.host
+                                        val twitchCdnError = failedHost != null && !failedHost.equals(host, true)
+                                                && (failedHost.endsWith(".ttvnw.net", true) || failedHost.endsWith(".twitch.tv", true))
+                                        val retryDelay = if (twitchCdnError) {
+                                            serviceListener?.toast(R.string.player_error, Toast.LENGTH_SHORT)
+                                            1500
+                                        } else {
+                                            currentCustomProxy += 1
+                                            if (host != null) {
+                                                serviceListener?.toast(getString(R.string.proxy_error, host), Toast.LENGTH_LONG)
+                                            }
+                                            if (currentCustomProxy >= (customProxyList?.size ?: 0) && !prefs().getBoolean(C.PLAYER_CUSTOM_PROXY_FALLBACK, false)) {
+                                                // Like Twire: never fall back to a direct Twitch request, start over from the first proxy
+                                                currentCustomProxy = 0
+                                                serviceListener?.toast(R.string.all_proxies_failed, Toast.LENGTH_LONG)
+                                                5000
+                                            } else 1500
                                         }
                                         lifecycleScope.launch {
-                                            delay(1500.milliseconds)
+                                            delay(retryDelay.milliseconds)
                                             restartPlayer()
                                         }
                                     }
@@ -990,7 +1007,7 @@ class ExoPlayerService : BasePlaybackService() {
                     val customProxyUrl = if (useCustomProxy) {
                         url
                     } else null
-                    val proxyTimeout = prefs().getString(C.PROXY_TIMEOUT, "3000")?.toIntOrNull() ?: 3000
+                    val proxyTimeout = prefs().getString(C.PROXY_TIMEOUT, "5000")?.toIntOrNull() ?: 5000
                     val proxyHost = streamProxy?.host
                     val proxyPort = streamProxy?.port
                     val proxyUser = streamProxy?.username
@@ -1230,17 +1247,17 @@ class ExoPlayerService : BasePlaybackService() {
             xtraModule.playerRepository.loadStreamPlaylistUrl(
                 context = this,
                 networkLibrary = prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
-                gqlHeaders = TwitchApiHelper.getGQLHeaders(this, prefs().getBoolean(C.TOKEN_INCLUDE_TOKEN_STREAM, true)),
+                gqlHeaders = TwitchApiHelper.getGQLHeaders(this, prefs().getBoolean(C.TOKEN_INCLUDE_TOKEN_STREAM, false)),
                 channelLogin = channelLogin,
                 platform = prefs().getString(C.TOKEN_PLATFORM, "web"),
-                playerType = prefs().getString(C.TOKEN_PLAYER_TYPE, "site"),
+                playerType = prefs().getString(C.TOKEN_PLAYER_TYPE, "embed"),
                 supportedCodecs = prefs().getString(C.TOKEN_SUPPORTED_CODECS, "av1,h265,h264"),
                 proxyPlaybackAccessToken = streamProxy != null,
                 proxyHost = streamProxy?.host,
                 proxyPort = streamProxy?.port,
                 proxyUser = streamProxy?.username,
                 proxyPassword = streamProxy?.password,
-                proxyTimeout = prefs().getString(C.PROXY_TIMEOUT, "3000")?.toIntOrNull() ?: 3000,
+                proxyTimeout = prefs().getString(C.PROXY_TIMEOUT, "5000")?.toIntOrNull() ?: 5000,
                 enableIntegrity = prefs().getBoolean(C.ENABLE_INTEGRITY, false) && streamProxy == null
             )
         } catch (e: Exception) {
@@ -1730,7 +1747,7 @@ class ExoPlayerService : BasePlaybackService() {
                             xtraModule.playerRepository.loadStreamPlaylistUrl(
                                 context = this@ExoPlayerService,
                                 networkLibrary = networkLibrary,
-                                gqlHeaders = TwitchApiHelper.getGQLHeaders(this@ExoPlayerService, prefs().getBoolean(C.TOKEN_INCLUDE_TOKEN_STREAM, true)),
+                                gqlHeaders = TwitchApiHelper.getGQLHeaders(this@ExoPlayerService, prefs().getBoolean(C.TOKEN_INCLUDE_TOKEN_STREAM, false)),
                                 channelLogin = channelLogin,
                                 platform = videoSwap.platform,
                                 playerType = videoSwap.playerType,
@@ -1835,7 +1852,7 @@ class ExoPlayerService : BasePlaybackService() {
                 } else null
             }
             if (url != null) {
-                val proxyTimeout = prefs().getString(C.PROXY_TIMEOUT, "3000")?.toIntOrNull() ?: 3000
+                val proxyTimeout = prefs().getString(C.PROXY_TIMEOUT, "5000")?.toIntOrNull() ?: 5000
                 val proxyHost = streamProxy?.host
                 val proxyPort = streamProxy?.port
                 val proxyUser = streamProxy?.username

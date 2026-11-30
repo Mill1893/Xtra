@@ -94,7 +94,7 @@ class PlayerRepository(
 
     suspend fun loadStreamPlaylistUrl(context: Context, networkLibrary: String?, gqlHeaders: Map<String, String>, channelLogin: String, platform: String?, playerType: String?, supportedCodecs: String?, proxyPlaybackAccessToken: Boolean, proxyHost: String?, proxyPort: Int?, proxyUser: String?, proxyPassword: String?, proxyTimeout: Int?, enableIntegrity: Boolean): String = withContext(Dispatchers.IO) {
         val platform = platform?.takeIf { it.isNotBlank() } ?: "web"
-        val playerType = playerType?.takeIf { it.isNotBlank() } ?: "site"
+        val playerType = playerType?.takeIf { it.isNotBlank() } ?: "embed"
         val accessToken = loadStreamPlaybackAccessToken(context, networkLibrary, gqlHeaders, channelLogin, platform, playerType, proxyPlaybackAccessToken, proxyHost, proxyPort, proxyUser, proxyPassword, proxyTimeout, enableIntegrity).let { token ->
             if (token.second?.contains("\"forbidden\":true") == true && !gqlHeaders[C.HEADER_TOKEN].isNullOrBlank()) {
                 loadStreamPlaybackAccessToken(context, networkLibrary, gqlHeaders.filterNot { it.key == C.HEADER_TOKEN }, channelLogin, platform, playerType, proxyPlaybackAccessToken, proxyHost, proxyPort, proxyUser, proxyPassword, proxyTimeout, enableIntegrity)
@@ -162,7 +162,7 @@ class PlayerRepository(
                         }?.build()
                         if (httpEngine != null) {
                             val response = suspendCancellableCoroutine { continuation ->
-                                val timeout = NetworkUtils.HttpEngineTimeout(proxyTimeout?.toLong() ?: 3000)
+                                val timeout = NetworkUtils.HttpEngineTimeout(proxyTimeout?.toLong() ?: 5000)
                                 val request = httpEngine.newUrlRequestBuilder(
                                     url,
                                     cronetExecutor.value,
@@ -182,7 +182,7 @@ class PlayerRepository(
                             json.decodeFromString<PlaybackAccessTokenResponse>(response.body.decodeToString())
                         } else {
                             okHttpClient.value.newBuilder().apply {
-                                val proxyTimeout = proxyTimeout?.toLong() ?: 3000
+                                val proxyTimeout = proxyTimeout?.toLong() ?: 5000
                                 connectTimeout(proxyTimeout, TimeUnit.MILLISECONDS)
                                 writeTimeout(proxyTimeout, TimeUnit.MILLISECONDS)
                                 readTimeout(proxyTimeout, TimeUnit.MILLISECONDS)
@@ -244,7 +244,7 @@ class PlayerRepository(
                         } else null
                         if (cronetEngine != null) {
                             val response = suspendCancellableCoroutine { continuation ->
-                                val timeout = NetworkUtils.CronetTimeout(proxyTimeout?.toLong() ?: 3000)
+                                val timeout = NetworkUtils.CronetTimeout(proxyTimeout?.toLong() ?: 5000)
                                 val request = cronetEngine.newUrlRequestBuilder(
                                     url,
                                     NetworkUtils.ByteArrayCronetCallback(continuation, timeout),
@@ -264,7 +264,7 @@ class PlayerRepository(
                             json.decodeFromString<PlaybackAccessTokenResponse>(response.body.decodeToString())
                         } else {
                             okHttpClient.value.newBuilder().apply {
-                                val proxyTimeout = proxyTimeout?.toLong() ?: 3000
+                                val proxyTimeout = proxyTimeout?.toLong() ?: 5000
                                 connectTimeout(proxyTimeout, TimeUnit.MILLISECONDS)
                                 writeTimeout(proxyTimeout, TimeUnit.MILLISECONDS)
                                 readTimeout(proxyTimeout, TimeUnit.MILLISECONDS)
@@ -290,7 +290,7 @@ class PlayerRepository(
                     }
                     else -> {
                         okHttpClient.value.newBuilder().apply {
-                            val proxyTimeout = proxyTimeout?.toLong() ?: 3000
+                            val proxyTimeout = proxyTimeout?.toLong() ?: 5000
                             connectTimeout(proxyTimeout, TimeUnit.MILLISECONDS)
                             writeTimeout(proxyTimeout, TimeUnit.MILLISECONDS)
                             readTimeout(proxyTimeout, TimeUnit.MILLISECONDS)
@@ -377,7 +377,7 @@ class PlayerRepository(
                         }?.build()
                         if (httpEngine != null) {
                             val response = suspendCancellableCoroutine { continuation ->
-                                val timeout = NetworkUtils.HttpEngineTimeout(proxyTimeout?.toLong() ?: 3000)
+                                val timeout = NetworkUtils.HttpEngineTimeout(proxyTimeout?.toLong() ?: 5000)
                                 val request = httpEngine.newUrlRequestBuilder(
                                     url,
                                     cronetExecutor.value,
@@ -399,7 +399,7 @@ class PlayerRepository(
                             }
                         } else {
                             okHttpClient.value.newBuilder().apply {
-                                val proxyTimeout = proxyTimeout?.toLong() ?: 3000
+                                val proxyTimeout = proxyTimeout?.toLong() ?: 5000
                                 connectTimeout(proxyTimeout, TimeUnit.MILLISECONDS)
                                 writeTimeout(proxyTimeout, TimeUnit.MILLISECONDS)
                                 readTimeout(proxyTimeout, TimeUnit.MILLISECONDS)
@@ -463,7 +463,7 @@ class PlayerRepository(
                         } else null
                         if (cronetEngine != null) {
                             val response = suspendCancellableCoroutine { continuation ->
-                                val timeout = NetworkUtils.CronetTimeout(proxyTimeout?.toLong() ?: 3000)
+                                val timeout = NetworkUtils.CronetTimeout(proxyTimeout?.toLong() ?: 5000)
                                 val request = cronetEngine.newUrlRequestBuilder(
                                     url,
                                     NetworkUtils.ByteArrayCronetCallback(continuation, timeout),
@@ -485,7 +485,7 @@ class PlayerRepository(
                             }
                         } else {
                             okHttpClient.value.newBuilder().apply {
-                                val proxyTimeout = proxyTimeout?.toLong() ?: 3000
+                                val proxyTimeout = proxyTimeout?.toLong() ?: 5000
                                 connectTimeout(proxyTimeout, TimeUnit.MILLISECONDS)
                                 writeTimeout(proxyTimeout, TimeUnit.MILLISECONDS)
                                 readTimeout(proxyTimeout, TimeUnit.MILLISECONDS)
@@ -513,7 +513,7 @@ class PlayerRepository(
                     }
                     else -> {
                         okHttpClient.value.newBuilder().apply {
-                            val proxyTimeout = proxyTimeout?.toLong() ?: 3000
+                            val proxyTimeout = proxyTimeout?.toLong() ?: 5000
                             connectTimeout(proxyTimeout, TimeUnit.MILLISECONDS)
                             writeTimeout(proxyTimeout, TimeUnit.MILLISECONDS)
                             readTimeout(proxyTimeout, TimeUnit.MILLISECONDS)

@@ -210,7 +210,7 @@ class DownloadDialog : DialogFragment(), IntegrityDialog.Listener {
                 }
                 viewModel.setStream(
                     networkLibrary = requireContext().prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
-                    gqlHeaders = TwitchApiHelper.getGQLHeaders(requireContext(), requireContext().prefs().getBoolean(C.TOKEN_INCLUDE_TOKEN_STREAM, true)),
+                    gqlHeaders = TwitchApiHelper.getGQLHeaders(requireContext(), requireContext().prefs().getBoolean(C.TOKEN_INCLUDE_TOKEN_STREAM, false)),
                     channelLogin = requireArguments().getString(KEY_CHANNEL_LOGIN),
                     qualities = requireArguments().getStringArray(KEY_QUALITY_NAMES)?.let { names ->
                         requireArguments().getStringArray(KEY_QUALITY_RESOLUTIONS)?.let { resolutions ->
@@ -228,7 +228,7 @@ class DownloadDialog : DialogFragment(), IntegrityDialog.Listener {
                         }
                     },
                     platform = requireContext().prefs().getString(C.TOKEN_PLATFORM, "web"),
-                    playerType = requireContext().prefs().getString(C.TOKEN_PLAYER_TYPE, "site"),
+                    playerType = requireContext().prefs().getString(C.TOKEN_PLAYER_TYPE, "embed"),
                     supportedCodecs = requireContext().prefs().getString(C.TOKEN_SUPPORTED_CODECS, "av1,h265,h264"),
                     enableIntegrity = requireContext().prefs().getBoolean(C.ENABLE_INTEGRITY, false),
                 )
@@ -709,7 +709,7 @@ class DownloadDialog : DialogFragment(), IntegrityDialog.Listener {
             "stream" -> {
                 viewModel.setStream(
                     networkLibrary = requireContext().prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
-                    gqlHeaders = TwitchApiHelper.getGQLHeaders(requireContext(), requireContext().prefs().getBoolean(C.TOKEN_INCLUDE_TOKEN_STREAM, true)),
+                    gqlHeaders = TwitchApiHelper.getGQLHeaders(requireContext(), requireContext().prefs().getBoolean(C.TOKEN_INCLUDE_TOKEN_STREAM, false)),
                     channelLogin = requireArguments().getString(KEY_CHANNEL_LOGIN),
                     qualities = requireArguments().getStringArray(KEY_QUALITY_NAMES)?.let { names ->
                         requireArguments().getStringArray(KEY_QUALITY_RESOLUTIONS)?.let { resolutions ->
@@ -727,7 +727,7 @@ class DownloadDialog : DialogFragment(), IntegrityDialog.Listener {
                         }
                     },
                     platform = requireContext().prefs().getString(C.TOKEN_PLATFORM, "web"),
-                    playerType = requireContext().prefs().getString(C.TOKEN_PLAYER_TYPE, "site"),
+                    playerType = requireContext().prefs().getString(C.TOKEN_PLAYER_TYPE, "embed"),
                     supportedCodecs = requireContext().prefs().getString(C.TOKEN_SUPPORTED_CODECS, "av1,h265,h264"),
                     enableIntegrity = requireContext().prefs().getBoolean(C.ENABLE_INTEGRITY, false),
                 )
