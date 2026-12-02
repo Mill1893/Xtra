@@ -1410,5 +1410,13 @@ class MainActivity : AppCompatActivity() {
                 putInt(C.FORK_SETTINGS_VERSION, 1)
             }
         }
+        if (forkVersion < 2) {
+            // Twire plays ad-free without a proxy: request streams directly, Twire-style (TOKEN_TWIRE_MODE)
+            prefs.edit {
+                putBoolean(C.PLAYER_USE_CUSTOM_PROXY, false)
+                putBoolean(C.TOKEN_TWIRE_MODE, true)
+                putInt(C.FORK_SETTINGS_VERSION, 2)
+            }
+        }
     }
 }

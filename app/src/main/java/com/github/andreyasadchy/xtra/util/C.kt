@@ -252,6 +252,7 @@ object C {
     const val TOKEN_RANDOM_DEVICE_ID = "token_random_deviceid"
     const val TOKEN_PLATFORM = "token_platform"
     const val TOKEN_PLAYER_TYPE = "token_playertype"
+    const val TOKEN_TWIRE_MODE = "token_twire_mode"
     const val TOKEN_PLAYER_TYPE_VIDEO = "token_playertype_video"
     const val TOKEN_INCLUDE_TOKEN_STREAM = "token_include_token_stream"
     const val TOKEN_INCLUDE_TOKEN_VIDEO = "token_include_token_video"

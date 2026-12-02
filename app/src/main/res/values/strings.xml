@@ -582,6 +582,8 @@
     <string name="use_custom_proxies">Use custom proxies</string>
     <string name="custom_proxy_fallback">Fall back to Twitch if all proxies fail</string>
     <string name="custom_proxy_fallback_summary">When off, Xtra keeps retrying your proxies instead of loading the stream directly from Twitch, which can play ads</string>
+    <string name="twire_mode">Twire-style stream requests</string>
+    <string name="twire_mode_summary">Request live streams exactly like Twire: anonymous embed token, no device id, player.twitch.tv headers. Used when no proxy is active</string>
     <string name="all_proxies_failed">All proxies failed. Retrying from the first proxy</string>
     <string name="use_stream_proxies">Use HTTP proxies</string>
     <string name="platform_param">Platform</string>

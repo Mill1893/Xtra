@@ -51,11 +51,18 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 import okhttp3.Credentials
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -114,6 +121,55 @@ class PlayerRepository(
                 appendQueryParameter("supported_codecs", supportedCodecs)
             }
             token?.let { appendQueryParameter("token", it) }
+        }.build().toString()
+    }
+
+    /**
+     * Requests a live stream exactly the way Twire does: an anonymous PlaybackAccessToken from the Twitch Android
+     * client id (no OAuth token, no X-Device-Id, no integrity), followed by Twire's usher url.
+     */
+    suspend fun loadStreamPlaylistUrlTwire(channelLogin: String, playerType: String?): String = withContext(Dispatchers.IO) {
+        val playerType = playerType?.takeIf { it.isNotBlank() } ?: "embed"
+        val body = buildJsonArray {
+            addJsonObject {
+                put("operationName", "PlaybackAccessToken")
+                putJsonObject("variables") {
+                    put("isLive", true)
+                    put("isVod", false)
+                    put("login", channelLogin)
+                    put("vodID", "")
+                    put("playerType", playerType)
+                }
+                putJsonObject("extensions") {
+                    putJsonObject("persistedQuery") {
+                        put("version", 1)
+                        put("sha256Hash", TWIRE_PLAYBACK_ACCESS_TOKEN_HASH)
+                    }
+                }
+            }
+        }.toString()
+        val response = okHttpClient.value.newCall(Request.Builder().apply {
+            url("https://gql.twitch.tv/gql")
+            header(C.HEADER_CLIENT_ID, TWIRE_GQL_CLIENT_ID)
+            post(body.toRequestBody("application/json".toMediaType()))
+        }.build()).executeAsync().use { it.body.string() }
+        val token = json.parseToJsonElement(response).jsonArray.firstOrNull()?.jsonObject
+            ?.get("data")?.jsonObject
+            ?.get("streamPlaybackAccessToken")?.jsonObject
+        val value = token?.get("value")?.jsonPrimitive?.contentOrNull
+        val signature = token?.get("signature")?.jsonPrimitive?.contentOrNull
+        if (value == null || signature == null) {
+            throw Exception("failed to load playback access token")
+        }
+        "https://usher.ttvnw.net/api/channel/hls/${channelLogin}.m3u8".toUri().buildUpon().apply {
+            appendQueryParameter("player", "twitchweb")
+            appendQueryParameter("token", value)
+            appendQueryParameter("sig", signature)
+            appendQueryParameter("allow_audio_only", "true")
+            appendQueryParameter("allow_source", "true")
+            appendQueryParameter("type", "any")
+            appendQueryParameter("fast_bread", "true")
+            appendQueryParameter("p", Random.nextInt(6).toString())
         }.build().toString()
     }
 
@@ -2103,3 +2159,6 @@ class PlayerRepository(
         playbackStatesDao.deleteAll()
     }
 }
+
+private const val TWIRE_GQL_CLIENT_ID = "kd1unb4b3q4t58fwlpcbzcbnm76a8fp"
+private const val TWIRE_PLAYBACK_ACCESS_TOKEN_HASH = "0828119ded1c13477966434e15800ff57ddacf13ba1911c129dc2200705b0712"

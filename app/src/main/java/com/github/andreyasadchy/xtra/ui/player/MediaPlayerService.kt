@@ -404,7 +404,7 @@ class MediaPlayerService : BasePlaybackService() {
                     started = true
                     serviceListener?.started()
                     if (qualities.isNullOrEmpty()) {
-                        useCustomProxy = prefs().getBoolean(C.PLAYER_USE_CUSTOM_PROXY, true)
+                        useCustomProxy = prefs().getBoolean(C.PLAYER_USE_CUSTOM_PROXY, false)
                         if (!useCustomProxy) {
                             useStreamProxy = prefs().getBoolean(C.PLAYER_USE_STREAM_PROXY, false)
                         }
@@ -887,6 +887,12 @@ class MediaPlayerService : BasePlaybackService() {
 
     private suspend fun getStreamPlaylistUrl(channelLogin: String, streamProxy: StreamProxy?): String? {
         return try {
+            if (streamProxy == null && prefs().getBoolean(C.TOKEN_TWIRE_MODE, true)) {
+                return xtraModule.playerRepository.loadStreamPlaylistUrlTwire(
+                    channelLogin = channelLogin,
+                    playerType = prefs().getString(C.TOKEN_PLAYER_TYPE, "embed"),
+                )
+            }
             xtraModule.playerRepository.loadStreamPlaylistUrl(
                 context = this,
                 networkLibrary = prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),

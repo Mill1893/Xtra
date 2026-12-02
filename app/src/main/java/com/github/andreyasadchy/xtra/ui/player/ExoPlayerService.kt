@@ -771,7 +771,7 @@ class ExoPlayerService : BasePlaybackService() {
                             }
                         }
                     } else {
-                        useCustomProxy = prefs().getBoolean(C.PLAYER_USE_CUSTOM_PROXY, true)
+                        useCustomProxy = prefs().getBoolean(C.PLAYER_USE_CUSTOM_PROXY, false)
                         if (!useCustomProxy) {
                             useStreamProxy = prefs().getBoolean(C.PLAYER_USE_STREAM_PROXY, false)
                         }
@@ -1013,6 +1013,10 @@ class ExoPlayerService : BasePlaybackService() {
                     val proxyUser = streamProxy?.username
                     val proxyPassword = streamProxy?.password
                     val proxyMultivariantPlaylist = streamProxy?.proxyMultivariantPlaylist == true && !proxyHost.isNullOrBlank() && proxyPort != null
+                    // Twire sends these on every playlist/segment request, like the real embed player on player.twitch.tv
+                    val streamRequestHeaders = if (prefs().getBoolean(C.TOKEN_TWIRE_MODE, true)) {
+                        mapOf("Referer" to "https://player.twitch.tv", "Origin" to "https://player.twitch.tv")
+                    } else emptyMap()
                     player.setMediaSource(
                         HlsMediaSource.Factory(
                             DefaultDataSource.Factory(
@@ -1087,7 +1091,7 @@ class ExoPlayerService : BasePlaybackService() {
                                             proxyClient,
                                             multivariantPlaylistProxyOkHttpClient,
                                             null
-                                        ) { false }
+                                        ) { false }.setDefaultRequestProperties(streamRequestHeaders)
                                     }
                                     networkLibrary == C.CRONET && xtraModule.cronetEngine.value != null -> {
                                         val proxyClient = if (proxyMultivariantPlaylist && CronetProvider.getAllProviders(application).any { it.isEnabled }) {
@@ -1163,7 +1167,7 @@ class ExoPlayerService : BasePlaybackService() {
                                             proxyClient,
                                             multivariantPlaylistProxyOkHttpClient,
                                             null
-                                        ) { false }
+                                        ) { false }.setDefaultRequestProperties(streamRequestHeaders)
                                     }
                                     else -> {
                                         val customProxyClient = if (customProxyUrl != null) {
@@ -1208,7 +1212,7 @@ class ExoPlayerService : BasePlaybackService() {
                                             customProxyUrl,
                                             multivariantPlaylistProxyClient,
                                             null
-                                        ) { false }
+                                        ) { false }.setDefaultRequestProperties(streamRequestHeaders)
                                     }
                                 }
                             )
@@ -1244,6 +1248,12 @@ class ExoPlayerService : BasePlaybackService() {
 
     private suspend fun getStreamPlaylistUrl(channelLogin: String, streamProxy: StreamProxy? = null): String? {
         return try {
+            if (streamProxy == null && prefs().getBoolean(C.TOKEN_TWIRE_MODE, true)) {
+                return xtraModule.playerRepository.loadStreamPlaylistUrlTwire(
+                    channelLogin = channelLogin,
+                    playerType = prefs().getString(C.TOKEN_PLAYER_TYPE, "embed"),
+                )
+            }
             xtraModule.playerRepository.loadStreamPlaylistUrl(
                 context = this,
                 networkLibrary = prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
